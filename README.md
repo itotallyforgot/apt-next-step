@@ -66,6 +66,8 @@ bash scripts/fetch-attack-flow.sh   # pinned commit, about 10 MB
 uv run python -m apt_next_step          # stage 3, under 2 seconds
 uv run python -m apt_next_step.stage4   # stage 4, about 4 minutes; add --sweep for the upper bound
 uv run python -m apt_next_step.stage5   # stage 5, about 1 minute
+bash scripts/fetch-lance.sh            # LANCE lifecycle file, pinned commit, not committed here
+uv run --group lance python -m apt_next_step.stage6   # stage 6, about 2 minutes
 uv run pytest
 ```
 
@@ -117,6 +119,29 @@ uv run pytest
   the honest one group by group, with the same bootstrap interval. Other correct
   answers are removed only from the same group. Hand TransE uses the stage 4
   settings and seeds.
+
+## Stage 6: counting on the LANCE lifecycles
+
+[LANCE](https://doi.org/10.1109/TMLCN.2026.3736372) (Lin et al., IEEE TMLCN 2026)
+fine-tunes a small LLM to predict the next ATT&CK technique and reports 63.7 to
+65.4% top-1 and 75 to 77% top-3, with no baseline. Its repository has no license,
+so `scripts/fetch-lance.sh` downloads the lifecycle file at a pinned commit
+instead of copying it here. The split file is not published, so stage 6 averages
+20 seeded 75/25 lifecycle splits. Full numbers in `results-stage6.md`.
+
+- **The file repeats itself.** 694 lifecycles hold only 483 distinct sequences;
+  345 share theirs with another. In a random split, 31% of held-out pairs come
+  from a lifecycle whose whole sequence is also in training.
+- **Counting does not reach the paper.** The best counting baseline (longest
+  matching history) scores 41.7% top-1 and 61.4% top-3 on random splits. The
+  model's reported 64% is about 22 points higher.
+- **Duplicates carry much of what counting gets.** Keep identical sequences on
+  one side and the same baseline falls to 24.0% top-1 and 48.2% top-3. The paper
+  does not say how its model does on such a split; that is the open question.
+- **The scorer grades the description.** LANCE's code counts a prediction as
+  correct when its sentence embedding is within cosine 0.90 of the label string.
+  No two different labels are that close, but a label with the wrong technique
+  ID and the right description passes in 147 of 148 cases.
 
 ## Data problems handled
 

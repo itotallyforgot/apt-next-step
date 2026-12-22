@@ -21,6 +21,9 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.2.0",
 ]
+lance = [
+    "sentence-transformers>=6.3.0",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["tests"]
