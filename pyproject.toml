@@ -2,6 +2,7 @@
 name = "apt-next-step"
 version = "0.1.0"
 description = "Can counting predict the next ATT&CK technique in an unseen incident?"
+license = "MIT"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
