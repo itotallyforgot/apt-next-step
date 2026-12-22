@@ -1,20 +1,25 @@
 """Leave-one-incident-group-out scoring on the `next` relation."""
 
 import random
+import re
 from collections import Counter
 from dataclasses import replace
 from statistics import mean
 
+from apt_next_step.parse import Transition
 from apt_next_step.predict import parent
+
+TACTIC = re.compile(r"(?:AML\.)?TA\d{4}")
 
 
 def _merge(transitions):
-    """One entry per (src, dst) pair, keeping a tactic if any copy has one."""
+    """One entry per (src, dst) pair, keeping each tactic if any copy has one."""
     pairs = {}
     for t in transitions:
         old = pairs.get((t.src, t.dst))
-        if old is None or (t.src_tactic and not old.src_tactic):
-            pairs[t.src, t.dst] = t
+        pairs[t.src, t.dst] = (
+            t if old is None else replace(old, src_tactic=old.src_tactic or t.src_tactic, dst_tactic=old.dst_tactic or t.dst_tactic)
+        )
     return list(pairs.values())
 
 
@@ -29,6 +34,19 @@ def to_parents(groups):
     return {
         name: _merge(replace(t, src=parent(t.src), dst=parent(t.dst)) for t in ts) for name, ts in groups.items()
     }
+
+
+def to_tactics(groups):
+    """Tactic to next tactic. Steps missing a clean ATT&CK or ATLAS tactic ID are dropped."""
+
+    def clean(tactic):
+        return tactic if tactic and TACTIC.fullmatch(tactic) else None
+
+    out = {}
+    for name, ts in groups.items():
+        steps = [(clean(t.src_tactic), clean(t.dst_tactic)) for t in ts]
+        out[name] = _merge(Transition(a, b, a, b) for a, b in steps if a and b)
+    return {name: ts for name, ts in out.items() if ts}
 
 
 def honest_folds(groups):
@@ -74,14 +92,14 @@ def _techniques(transitions):
     return {t.src for t in transitions} | {t.dst for t in transitions}
 
 
-def tie_aware(scores, target):
-    """Expected (reciprocal rank, hit at 10) if tied candidates are ordered at random."""
+def tie_aware(scores, target, k=10):
+    """Expected (reciprocal rank, hit at k) if tied candidates are ordered at random."""
     if target not in scores:
         return 0.0, 0.0
     mine = scores[target]
     better = sum(s > mine for s in scores.values())
     ranks = range(better + 1, better + sum(s == mine for s in scores.values()) + 1)
-    return mean(1 / r for r in ranks), mean(float(r <= 10) for r in ranks)
+    return mean(1 / r for r in ranks), mean(float(r <= k) for r in ranks)
 
 
 def _category(t, pairs, known):
@@ -92,8 +110,8 @@ def _category(t, pairs, known):
     return "technique unknown"
 
 
-def evaluate(groups, predictor, subset=None, folds=honest_folds):
-    """Mean (MRR, Hits@10) per group, over that group's held-out steps.
+def evaluate(groups, predictor, subset=None, folds=honest_folds, k=10):
+    """Mean (MRR, Hits@k) per group, over that group's held-out steps.
 
     With `subset`, only held-out steps of that coverage category are scored, and
     groups with none are left out.
@@ -113,7 +131,7 @@ def evaluate(groups, predictor, subset=None, folds=honest_folds):
                 continue
             also_right = {o.dst for g, o in held_out if g == name and o.src == t.src and o.dst != t.dst}
             rate = score(t.src, t.src_tactic)
-            points.setdefault(name, []).append(tie_aware({c: rate(c) for c in vocabulary - also_right}, t.dst))
+            points.setdefault(name, []).append(tie_aware({c: rate(c) for c in vocabulary - also_right}, t.dst, k))
     return {name: (mean(p[0] for p in ps), mean(p[1] for p in ps)) for name, ps in points.items()}
 
 

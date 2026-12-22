@@ -35,6 +35,7 @@ class Transition:
     src: str
     dst: str
     src_tactic: str | None = None
+    dst_tactic: str | None = None
 
 
 @dataclass(frozen=True)
@@ -98,10 +99,11 @@ def transitions(doc):
     tactics = {}
     for action, (src, tactic) in labels.items():
         for after in _next_actions(action, following, kind):
-            dst = labels[after][0]
+            dst, dst_tactic = labels[after]
             if src and dst:
-                tactics[src, dst] = tactics.get((src, dst)) or tactic
-    return [Transition(src, dst, tactic) for (src, dst), tactic in sorted(tactics.items())]
+                old_src, old_dst = tactics.get((src, dst), (None, None))
+                tactics[src, dst] = (old_src or tactic, old_dst or dst_tactic)
+    return [Transition(src, dst, *pair) for (src, dst), pair in sorted(tactics.items())]
 
 
 def load_corpus(folder):

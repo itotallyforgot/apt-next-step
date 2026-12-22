@@ -5,7 +5,14 @@ from pathlib import Path
 from statistics import mean, stdev
 
 from apt_next_step import predict
-from apt_next_step.evaluate import by_group, coverage, evaluate, paired_gain, to_parents
+from apt_next_step.evaluate import (
+    by_group,
+    coverage,
+    evaluate,
+    paired_gain,
+    to_parents,
+    to_tactics,
+)
 from apt_next_step.parse import load_corpus
 
 CORPUS = Path("data/attack-flow/corpus")
@@ -18,15 +25,15 @@ PREDICTORS = {
 }
 
 
-def report(title, groups):
+def report(title, groups, k=10):
     seen = coverage(groups)
     total = sum(seen.values())
     print(f"\n## {title}\n")
     print(f"{len(groups)} held-out groups, {total} transitions\n")
     for name, n in seen.items():
         print(f"- {name}: {n} ({n / total:.1%})")
-    print("\n| Predictor | MRR | SD across groups | Hits@10 | SD across groups |\n|---|---|---|---|---|")
-    results = {name: evaluate(groups, p) for name, p in PREDICTORS.items()}
+    print(f"\n| Predictor | MRR | SD across groups | Hits@{k} | SD across groups |\n|---|---|---|---|---|")
+    results = {name: evaluate(groups, p, k=k) for name, p in PREDICTORS.items()}
     for name, result in results.items():
         cells = [f(r[i] for r in result.values()) for i in (0, 1) for f in (mean, stdev)]
         print(f"| {name} | " + " | ".join(f"{c:.3f}" for c in cells) + " |")
@@ -43,6 +50,8 @@ def main():
     print(f"# Stage 3 results\n\n{len(incidents)} incident files in {len({i.group for i in incidents})} groups")
     seen = report("Exact techniques", groups)
     report("Parent techniques only", to_parents(groups))
+    # Only about twenty tactics exist, so Hits@10 is nearly free; Hits@3 is the useful bar.
+    report("Tactics only", to_tactics(groups), k=3)
     verdict = "STOP: most held-out transitions never appear in training" if seen < 0.5 else "CONTINUE"
     print(f"\nGate A: {seen:.1%} of held-out transitions appear in training. {verdict}")
 

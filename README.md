@@ -16,6 +16,14 @@ common next steps. Full tables are in [results.md](results.md).
 | New pair, both techniques known | 55.7% | Only a model that generalizes can help |
 | A technique never seen in training | 34.5% | No model trained only on this data can use both ends of the step |
 
+**Zoomed out to tactics, counting works.** Mapping each step to its ATT&CK or
+ATLAS tactic (from the flow's own labels; steps without a clean tactic ID are
+dropped), 87.6% of held-out tactic pairs appear in training. "Follower, then
+most common" reaches MRR 0.444 against 0.155 for random order, beats plain
+popularity by +0.049 (95% interval +0.011 to +0.087), and puts the next tactic
+in its top three 51.7% of the time (random: 12.4%). Only about twenty tactics
+exist, so this section reports Hits@3, not Hits@10.
+
 **Stage 4: embeddings do worse.** TransE (hand-written and PyKEEN) and RotatE all
 score below "always guess the most common next steps", at both exact and parent
 level, and the 95% intervals exclude zero. On the 55.7% that embeddings are meant
@@ -128,3 +136,6 @@ uv run pytest
   different splits and score other relation types too.
 - Stage 4 tried two models, one loss, and one negative sampler. Hard negatives and
   mined rules are stage 5.
+- Tactic labels are the flow author's choice for that step; ATT&CK maps many
+  techniques to more than one tactic. Distinct technique pairs that share a tactic
+  pair collapse into one step per group, and one group has no clean tactic labels.

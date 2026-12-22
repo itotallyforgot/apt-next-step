@@ -10,9 +10,9 @@ def pairs(doc):
     return {(t.src, t.dst) for t in transitions(doc)}
 
 
-def test_direct_edge_becomes_a_transition_with_source_tactic():
+def test_direct_edge_becomes_a_transition_with_both_tactics():
     doc = flow([action("a", "T1190", "TA0001"), action("b", "T1059.001", "TA0002")], [("a", "b")])
-    assert transitions(doc) == [Transition("T1190", "T1059.001", "TA0001")]
+    assert transitions(doc) == [Transition("T1190", "T1059.001", "TA0001", "TA0002")]
 
 
 @pytest.mark.parametrize("kind", ["AND_operator", "OR_operator", "condition"])
@@ -41,7 +41,7 @@ def test_logic_loop_terminates():
 
 def test_technique_read_from_ttp_field_when_id_is_missing():
     doc = flow([action("a", ttp=("T1190", "TA0001")), action("b", ttp=("T1003", "TA0006"))], [("a", "b")])
-    assert transitions(doc) == [Transition("T1190", "T1003", "TA0001")]
+    assert transitions(doc) == [Transition("T1190", "T1003", "TA0001", "TA0006")]
 
 
 def test_action_without_technique_breaks_the_chain():
@@ -55,6 +55,14 @@ def test_repeated_pair_counts_once_and_keeps_a_known_tactic():
         [("a", "b"), ("c", "d")],
     )
     assert transitions(doc) == [Transition("T1190", "T1003", "TA0001")]
+
+
+def test_repeated_pair_keeps_a_known_next_step_tactic():
+    doc = flow(
+        [action("a", "T1190"), action("b", "T1003"), action("c", "T1190"), action("d", "T1003", "TA0006")],
+        [("a", "b"), ("c", "d")],
+    )
+    assert transitions(doc) == [Transition("T1190", "T1003", None, "TA0006")]
 
 
 @pytest.mark.parametrize(

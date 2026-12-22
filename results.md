@@ -40,4 +40,23 @@
 - follower, then most common vs most common next step: MRR +0.017 (95% interval -0.002 to +0.036)
 - full fallback vs most common next step: MRR +0.008 (95% interval -0.017 to +0.031)
 
+## Tactics only
+
+32 held-out groups, 477 transitions
+
+- pair seen: 418 (87.6%)
+- new pair, both known: 39 (8.2%)
+- technique unknown: 20 (4.2%)
+
+| Predictor | MRR | SD across groups | Hits@3 | SD across groups |
+|---|---|---|---|---|
+| random order | 0.155 | 0.029 | 0.124 | 0.024 |
+| most common next step | 0.395 | 0.151 | 0.447 | 0.219 |
+| most common follower | 0.430 | 0.155 | 0.488 | 0.225 |
+| follower, then most common | 0.444 | 0.159 | 0.517 | 0.244 |
+| full fallback | 0.444 | 0.159 | 0.517 | 0.244 |
+
+- follower, then most common vs most common next step: MRR +0.049 (95% interval +0.011 to +0.087)
+- full fallback vs most common next step: MRR +0.049 (95% interval +0.011 to +0.087)
+
 Gate A: 9.8% of held-out transitions appear in training. STOP: most held-out transitions never appear in training
