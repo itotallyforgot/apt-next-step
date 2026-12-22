@@ -1,0 +1,130 @@
+# apt-next-step
+
+Given the technique an intruder just used, can a model trained on public
+incidents name the next one? Stage 3 tests simple counting. Stage 4 tests
+knowledge-graph embeddings against it. Stage 5 measures how much leakage lifts
+the score.
+
+**Result: mostly no.** When a whole incident is held out, 9.8% of its
+technique-to-technique steps appear anywhere in the other incidents. Looking up
+what followed the current technique does no better than always guessing the most
+common next steps. Full tables are in [results.md](results.md).
+
+| Held-out steps (exact techniques) | Share | What it means |
+|---|---|---|
+| Pair seen in training | 9.8% | Counting can look it up |
+| New pair, both techniques known | 55.7% | Only a model that generalizes can help |
+| A technique never seen in training | 34.5% | No model trained only on this data can use both ends of the step |
+
+**Stage 4: embeddings do worse.** TransE (hand-written and PyKEEN) and RotatE all
+score below "always guess the most common next steps", at both exact and parent
+level, and the 95% intervals exclude zero. On the 55.7% that embeddings are meant
+to handle (new pairs of known techniques) they also lose: clearly at exact level,
+and at parent level by 0.02 to 0.05 with intervals that reach zero. Picking the
+best of six settings by held-out score still loses. The models do fit their
+training steps (training MRR about 0.5 for TransE, 0.99 for RotatE), so this is a
+failure to generalize, not a broken pipeline. Tables are in
+[results-stage4.md](results-stage4.md).
+
+| Exact techniques | MRR | MRR, new pairs |
+|---|---|---|
+| Most common next step | 0.114 | 0.123 |
+| Hand TransE | 0.057 | 0.044 |
+| PyKEEN TransE | 0.057 | 0.046 |
+| PyKEEN RotatE | 0.063 | 0.034 |
+
+**Stage 5: leakage, not modeling, makes the big numbers.** Scoring the same
+held-out groups but counting over the whole corpus, held-out incident included,
+lifts "follower, then most common" from MRR 0.113 to 0.589 and hand TransE from
+0.057 to 0.308. Shuffling steps or distinct pairs into random folds, with no
+incident's answers left in training, lifts MRR by at most 0.005; most scores
+stay level or drop. The 0.589 matches the paper's headline only by coincidence; the paper
+measures something else (all relations, about 1,285 candidates, a random triple
+split, rule-made triples in its test set). Tables are in
+[results-stage5.md](results-stage5.md).
+
+| Exact techniques, MRR | Honest | Rule leak | Random step split | Random triple split |
+|---|---|---|---|---|
+| Most common next step | 0.114 | 0.127 | 0.119 | 0.115 |
+| Follower, then most common | 0.113 | 0.589 | 0.101 | 0.052 |
+| Hand TransE | 0.057 | 0.308 | 0.057 | 0.045 |
+
+## Run it
+
+Needs `uv`, `git`, and Bash.
+
+```bash
+bash scripts/fetch-attack-flow.sh   # pinned commit, about 10 MB
+uv run python -m apt_next_step          # stage 3, under 2 seconds
+uv run python -m apt_next_step.stage4   # stage 4, about 4 minutes; add --sweep for the upper bound
+uv run python -m apt_next_step.stage5   # stage 5, about 1 minute
+uv run pytest
+```
+
+## How it is scored
+
+- **Data:** 40 incident files from MITRE's
+  [Attack Flow](https://github.com/center-for-threat-informed-defense/attack-flow)
+  corpus (Apache-2.0). The one attack tree is skipped because it is not an incident.
+- **A step** is an arrow from one action to the next, passing through AND, OR, and
+  condition nodes. Each distinct pair counts once per group.
+- **Held out by group.** Files on the same incident, actor, or malware family are
+  held out together, giving 33 groups. The two OpenClaw files contain identical steps.
+- **Candidates** are the techniques seen in training. A target outside that list scores 0.
+- **Ties** get the average score over random orderings.
+- **Other correct next steps** from the held-out group are removed from the ranking.
+- **Averages** weight every group equally.
+
+## How the embeddings are trained (stage 4)
+
+- **Graph per fold**, built from training groups only: `next` edges, plus
+  `subtechnique_of` (from the ID) and `in_tactic` (from training labels). One run
+  uses `next` edges alone.
+- **Same training for every model:** margin ranking loss (margin 1), one corrupted
+  triple per true triple, Adam at 0.01, full batch, 300 epochs, 32 dimensions
+  (RotatE's 32 are complex, so 64 real numbers). Set before any held-out score was
+  seen. Five seeds each.
+- **Unseen source:** use its parent technique's embedding if there is one;
+  otherwise fall back to popularity. Popularity also breaks exact ties.
+- **Same scoring as stage 3:** same held-out groups, candidates, and tie handling.
+- **Torch runs on one thread.** It is faster on tensors this small, and the
+  hand-written TransE gave slightly different numbers at 16 threads.
+- **PyKEEN's per-epoch garbage collection is skipped** during training. It was 96%
+  of the run time and changes no numbers.
+- **Hand-written TransE matches PyKEEN's** to within 0.002 MRR on every fold
+  average.
+
+## How the leakage regimes work (stage 5)
+
+- **Honest:** hold out one incident group, train on the rest (stages 3 and 4).
+- **Rule leak:** score the held-out group, but count and train on every group,
+  the held-out one included. This is the limit of rules mined before a split: the
+  answers themselves are in training.
+- **Random step split:** shuffle incident steps into 5 folds, ignoring which
+  incident each came from. Five shuffles.
+- **Random triple split:** each distinct (src, dst) pair once, shuffled into 5
+  folds, as knowledge-graph benchmarks usually split. A held-out pair is never in
+  training, so a pure lookup cannot score. Five shuffles.
+- Every scored step is credited to its own group, so each regime is compared with
+  the honest one group by group, with the same bootstrap interval. Other correct
+  answers are removed only from the same group. Hand TransE uses the stage 4
+  settings and seeds.
+
+## Data problems handled
+
+- Newer files store the technique only in a `ttp` field. Reading just
+  `technique_id` silently loses six files.
+- Eleven technique IDs in the corpus have since been retired by ATT&CK. They are
+  mapped to their replacements using MITRE's redirects
+  (`scripts/build-retired-ids.py`).
+- Actions with no technique ID are dropped, along with the steps on either side.
+
+## Limits
+
+- Arrows are an analyst's reading of an incident, not a timestamped log.
+- 33 groups is small, and scores vary widely between them.
+- The corpus favors well-documented incidents, and two files are emulation plans.
+- These scores are not comparable to published knowledge-graph results, which use
+  different splits and score other relation types too.
+- Stage 4 tried two models, one loss, and one negative sampler. Hard negatives and
+  mined rules are stage 5.

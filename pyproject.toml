@@ -1,0 +1,25 @@
+[project]
+name = "apt-next-step"
+version = "0.1.0"
+description = "Can counting predict the next ATT&CK technique in an unseen incident?"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pykeen>=1.11.1",
+    "torch>=2.16.0",
+]
+
+[project.scripts]
+apt-next-step = "apt_next_step.__main__:main"
+
+[build-system]
+requires = ["uv_build>=0.11.6,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["tests"]
