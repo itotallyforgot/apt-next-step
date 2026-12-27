@@ -139,6 +139,15 @@ def stage_6c(lifecycles, labels):
     print(
         f"technique's ID but keep its own description, and {passed} of {len(ids)} still score as correct.\n"
     )
+    bare = model.encode(ids, convert_to_numpy=True, show_progress_bar=False)
+    id_only = mean(
+        float(v @ vectors[labels[t]])
+        / float((v @ v) ** 0.5 * (vectors[labels[t]] @ vectors[labels[t]]) ** 0.5)
+        for v, t in zip(bare, ids, strict=True)
+    )
+    print(
+        f"Keep the ID and drop the description, and the mean cosine to the full label is {id_only:.2f}.\n"
+    )
     label = {**labels, None: NULL}
     print(
         "Top-1 for the best counting baseline, scored both ways (mean over 20 splits):\n"

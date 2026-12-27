@@ -143,29 +143,40 @@ instead of copying it here. The split file is not published, so stage 6 averages
   No two different labels are that close, but a label with the wrong technique
   ID and the right description passes in 147 of 148 cases.
 
-### Stage 6d: retraining the model on both splits (GPU, in progress)
+### Stage 6d to 6f: retraining the model (GPU)
 
 `gpu/` retrains a LANCE-style Gemma 3-4B prediction adapter on seed 0 of the
 random and grouped splits. It is a separate uv project because it needs CUDA
-torch. Settings follow the paper (NF4 base, rank-32 LoRA on all projections,
-lr 2e-4, effective batch 4, 10 epochs). Their released script uses rank 16,
-batch 1 and 25 epochs instead. Their exact prediction prompt is not published,
-so `gpu/common.py` builds one from the paper's rule example.
+torch. Defaults follow the paper (NF4 base, rank-32 LoRA on all projections,
+lr 2e-4, effective batch 4, 10 epochs, and the paper's example prompt with its
+one-line formatting rule). Flags reproduce the released scripts instead:
+`--rank 16 --epochs 25 --batch 1 --accum 1` for training, `--bf16` for
+inference, and `--bare-prompt` on both for their user turn (technique list
+alone). Both setups mask the prompt, so loss is on the answer only.
+
+- **6d:** 41.4% top-1 on the random split, 24.0% with twins kept together,
+  within half a point of the longest-match counter on both. Full numbers in
+  `results-stage6d.md`.
+- **6e:** bf16 inference (41.9%), a pair-level split (43.8%) and the released
+  script settings (42.3%) leave the gap to the paper's 63.7% open. On steps
+  whose whole lifecycle is in training the model gets about 85%; on the rest,
+  about 25%. `results-stage6e.md`.
+- **6f:** the released settings with the bare prompt. Pending.
+- **Seed sweep:** 63.7% at the 6e rates needs about 64% of test steps to come
+  from lifecycles training has seen. Across 1,000 random splits of all 694
+  lifecycles, and 1,000 of a random 600 at 450/150, none exceeds 45%.
+  `results-sweep.md`, CPU, seconds.
 
 Gemma 3 is gated: accept its license on Hugging Face and run `hf auth login`
-first. Then, from the repository root, `bash gpu/run-6d.sh 0` runs everything
-below and writes `results-stage6d.md`. About 2 hours per split on an RTX 4080
-SUPER. Step by step:
+first. From the repository root, about 2 hours per paper-settings split and
+about 5 hours per released-settings split on an RTX 4080 SUPER (16 GB):
 
 ```bash
-uv run python -m apt_next_step.stage6d build        # writes data/lance/6d/seed0/
-cd gpu
-uv run python train.py ../data/lance/6d/seed0/random
-uv run python predict.py ../data/lance/6d/seed0/random
-uv run python train.py ../data/lance/6d/seed0/grouped
-uv run python predict.py ../data/lance/6d/seed0/grouped
-cd ..
-uv run --group lance python -m apt_next_step.stage6d score
+bash gpu/run-6d.sh 0       # build, train and predict both splits, write results-stage6d.md
+bash gpu/run-6e.sh         # bf16 inference, pair-level split, released settings
+bash gpu/run-6f.sh         # released settings with the bare prompt
+uv run python -m apt_next_step.stage6e > results-stage6e.md   # twin split, McNemar tests
+uv run python -m apt_next_step.sweep > results-sweep.md       # no GPU needed
 ```
 
 ## Data problems handled

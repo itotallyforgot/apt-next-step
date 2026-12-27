@@ -16,7 +16,7 @@ The write-up (agenticir.si, part 2) names 38 top-level techniques with confirmed
 Write-up only: T1018, T1039, T1068, T1074, T1135, T1525, T1530, T1569, T1570. Ours only: T1007, T1016, T1049, T1070, T1083, T1134, T1140, T1187, T1528.
 Our first-seen times usually lead the write-up by 10 to 60 minutes: rules fire on the first attempt or script write, the write-up dates the confirmed step.
 
-## Counters fit on all 600 LANCE lifecycles, tested on Mizan
+## Counters fit on all 694 LANCE lifecycles, tested on Mizan
 
 | View | Lifecycles | Pairs | Successors in LANCE vocab | Longest match | Follower |
 |---|---|---|---|---|---|
