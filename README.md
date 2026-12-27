@@ -143,6 +143,31 @@ instead of copying it here. The split file is not published, so stage 6 averages
   No two different labels are that close, but a label with the wrong technique
   ID and the right description passes in 147 of 148 cases.
 
+### Stage 6d: retraining the model on both splits (GPU, in progress)
+
+`gpu/` retrains a LANCE-style Gemma 3-4B prediction adapter on seed 0 of the
+random and grouped splits. It is a separate uv project because it needs CUDA
+torch. Settings follow the paper (NF4 base, rank-32 LoRA on all projections,
+lr 2e-4, effective batch 4, 10 epochs). Their released script uses rank 16,
+batch 1 and 25 epochs instead. Their exact prediction prompt is not published,
+so `gpu/common.py` builds one from the paper's rule example.
+
+Gemma 3 is gated: accept its license on Hugging Face and run `hf auth login`
+first. Then, from the repository root, `bash gpu/run-6d.sh 0` runs everything
+below and writes `results-stage6d.md`. About 2 hours per split on an RTX 4080
+SUPER. Step by step:
+
+```bash
+uv run python -m apt_next_step.stage6d build        # writes data/lance/6d/seed0/
+cd gpu
+uv run python train.py ../data/lance/6d/seed0/random
+uv run python predict.py ../data/lance/6d/seed0/random
+uv run python train.py ../data/lance/6d/seed0/grouped
+uv run python predict.py ../data/lance/6d/seed0/grouped
+cd ..
+uv run --group lance python -m apt_next_step.stage6d score
+```
+
 ## Data problems handled
 
 - Newer files store the technique only in a `ttp` field. Reading just

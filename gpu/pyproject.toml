@@ -1,0 +1,24 @@
+[project]
+name = "apt-next-step-gpu"
+version = "0.1.0"
+description = "Stage 6d: retrain LANCE's Gemma prediction adapter (CUDA)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch==2.16.0",
+    "transformers",
+    "peft",
+    "bitsandbytes",
+    "accelerate",
+    "datasets",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu132" }
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true

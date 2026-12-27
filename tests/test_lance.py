@@ -105,3 +105,25 @@ def test_swap_id_keeps_the_description_and_changes_only_the_technique():
         lance.swap_id("T1082:Gather system information", "T1083")
         == "T1083:Gather system information"
     )
+
+
+def test_chat_records_list_the_prefix_line_by_line_and_end_with_null():
+    labels = {"T1": "T1:one", "T2": "T2:two"}
+    assert lance.chat_records([("T1", "T2")], labels) == [
+        {"input": "T1:one", "output": "T2:two"},
+        {"input": "T1:one\nT2:two", "output": "null"},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("reply", "expected"),
+    [
+        ("T1105:Ingress tool transfer", "T1105"),
+        ("  T1105 | EndLC: No", "T1105"),
+        ("null", None),
+        ("Null | EndLC: Yes", None),
+        ("I think it is lateral movement", ""),
+    ],
+)
+def test_reply_id_reads_the_first_technique_id_or_null(reply, expected):
+    assert lance.reply_id(reply) == expected
