@@ -17,15 +17,17 @@ RULE = (
 )
 
 
-def prompt(prefix):
+def prompt(prefix, rule=True):
+    """rule=False is their released code's user turn: the technique list alone."""
     return (
         f"<start_of_turn>system\n{SYSTEM}<end_of_turn>\n"
-        f"<start_of_turn>user\n{RULE}{prefix}<end_of_turn>\n"
+        f"<start_of_turn>user\n{RULE if rule else ''}{prefix}<end_of_turn>\n"
         "<start_of_turn>model\n"
     )
 
 
-def load(model=MODEL):
+def load(model=MODEL, quantize=True):
+    """Tokenizer and base model; NF4 unless quantize is False (their predict script loads bf16)."""
     tok = AutoTokenizer.from_pretrained(model)
     tok.pad_token = tok.eos_token
     base = AutoModelForCausalLM.from_pretrained(
@@ -36,7 +38,9 @@ def load(model=MODEL):
             load_in_4bit=True,
             bnb_4bit_quant_type="nf4",
             bnb_4bit_compute_dtype=torch.bfloat16,
-        ),
+        )
+        if quantize
+        else None,
         attn_implementation="sdpa",
         use_kernels=False,  # no compiled kernels fetched from the Hub at load time
     )

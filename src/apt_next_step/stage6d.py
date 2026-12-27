@@ -11,6 +11,7 @@ the counting baselines for that same split side by side.
 
 import argparse
 import json
+import random
 from statistics import mean
 
 from apt_next_step import lance
@@ -38,6 +39,22 @@ def build(seed):
             rows = lance.chat_records([lifecycles[i] for i in ids], labels)
             _write(OUT / f"seed{seed}" / name / f"{side}.jsonl", rows)
             print(f"{name:8} {side:5} {len(ids):4} lifecycles {len(rows):5} pairs")
+
+
+def build_pairs(seed):
+    """A pair-level split: shuffle prefix-to-next pairs, not lifecycles.
+
+    Not what the paper describes (450/150 lifecycles), but their split file is
+    unpublished and this is the leak that could reach their number: a test prefix
+    often has a longer prefix of the same lifecycle, answer included, in training.
+    """
+    lifecycles, labels = lance.load(DATA)
+    rows = lance.chat_records(list(lifecycles.values()), labels)
+    random.Random(seed).shuffle(rows)
+    cut = round(len(rows) * TEST_FRAC)
+    for side, part in (("train", rows[cut:]), ("test", rows[:cut])):
+        _write(OUT / f"seed{seed}" / "pairs" / f"{side}.jsonl", part)
+        print(f"pairs    {side:5} {len(part):5} pairs")
 
 
 def score(seed):
@@ -74,10 +91,10 @@ def score(seed):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("step", choices=["build", "score"])
+    parser.add_argument("step", choices=["build", "build-pairs", "score"])
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
-    {"build": build, "score": score}[args.step](args.seed)
+    {"build": build, "build-pairs": build_pairs, "score": score}[args.step](args.seed)
 
 
 if __name__ == "__main__":

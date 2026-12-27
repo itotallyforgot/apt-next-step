@@ -18,8 +18,8 @@ from transformers import DataCollatorForSeq2Seq, Trainer, TrainingArguments
 import common
 
 
-def features(tok, row):
-    p = tok(common.prompt(row["input"]), add_special_tokens=False).input_ids
+def features(tok, row, rule=True):
+    p = tok(common.prompt(row["input"], rule), add_special_tokens=False).input_ids
     c = tok(f"{row['output']}<end_of_turn>", add_special_tokens=False).input_ids
     return {
         "input_ids": p + c,
@@ -36,13 +36,19 @@ def main():
     ap.add_argument(
         "--batch", type=int, default=1, help="per step; accumulation makes it 4"
     )
+    ap.add_argument("--rank", type=int, default=32, help="their script: 16")
+    ap.add_argument(
+        "--accum", type=int, help="default 4 // batch; their script: 1"
+    )
     ap.add_argument("--model", default=common.MODEL)
+    ap.add_argument("--bare-prompt", action="store_true", help="their code: no rule line")
     args = ap.parse_args()
+    accum = args.accum or 4 // args.batch
 
     rows = common.read_jsonl(args.split_dir / "train.jsonl")
     tok, base = common.load(args.model)
     ds = Dataset.from_list(rows).map(
-        lambda r: features(tok, r), remove_columns=["input", "output"]
+        lambda r: features(tok, r, not args.bare_prompt), remove_columns=["input", "output"]
     )
     print(
         f"[6d] {len(ds)} train pairs, longest {max(map(len, ds['input_ids']))} tokens"
@@ -51,8 +57,8 @@ def main():
     model = get_peft_model(
         base,
         LoraConfig(
-            r=32,
-            lora_alpha=32,
+            r=args.rank,
+            lora_alpha=args.rank,
             lora_dropout=0.05,
             bias="none",
             task_type="CAUSAL_LM",
@@ -75,7 +81,7 @@ def main():
         args=TrainingArguments(
             output_dir=str(args.split_dir / "trainer"),
             per_device_train_batch_size=args.batch,
-            gradient_accumulation_steps=4 // args.batch,
+            gradient_accumulation_steps=accum,
             num_train_epochs=args.epochs,
             max_steps=args.max_steps,
             learning_rate=2e-4,

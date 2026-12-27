@@ -22,19 +22,22 @@ def main():
     ap.add_argument("--limit", type=int)
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--model", default=common.MODEL)
+    ap.add_argument("--bf16", action="store_true", help="unquantized base, as their script")
+    ap.add_argument("--out", default="predictions.jsonl")
+    ap.add_argument("--bare-prompt", action="store_true", help="their code: no rule line")
     args = ap.parse_args()
 
     rows = common.read_jsonl(args.split_dir / "test.jsonl")
     rows = rows[: args.limit]
-    tok, base = common.load(args.model)
+    tok, base = common.load(args.model, quantize=not args.bf16)
     tok.padding_side = "left"
     model = PeftModel.from_pretrained(base, args.split_dir / "adapter").eval()
 
-    with open(args.split_dir / "predictions.jsonl", "w", encoding="utf-8") as f:
+    with open(args.split_dir / args.out, "w", encoding="utf-8") as f:
         for i in range(0, len(rows), args.batch):
             chunk = rows[i : i + args.batch]
             enc = tok(
-                [common.prompt(r["input"]) for r in chunk],
+                [common.prompt(r["input"], not args.bare_prompt) for r in chunk],
                 return_tensors="pt",
                 padding=True,
                 add_special_tokens=False,
