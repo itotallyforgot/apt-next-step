@@ -166,6 +166,12 @@ alone). Both setups mask the prompt, so loss is on the answer only.
   from lifecycles training has seen. Across 1,000 random splits of all 694
   lifecycles, and 1,000 of a random 600 at 450/150, none exceeds 45%.
   `results-sweep.md`, CPU, seconds.
+- **6g:** chaining lifecycles one technique apart into families and holding
+  each family out moves the counters by under a point, and Gemma's grouped
+  run scores no better on lifecycles without a close neighbour in training.
+  Resampling whole families instead of steps widens the random-split interval
+  to 36 to 49%, and the follower's 2.4-point edge on the grouped split holds
+  (p=0.025). `results-stage6g.md`, CPU, about 15 seconds.
 
 Gemma 3 is gated: accept its license on Hugging Face and run `hf auth login`
 first. From the repository root, about 2 hours per paper-settings split and
@@ -177,6 +183,7 @@ bash gpu/run-6e.sh         # bf16 inference, pair-level split, released settings
 bash gpu/run-6f.sh         # released settings with the bare prompt
 uv run python -m apt_next_step.stage6e > results-stage6e.md   # twin split, McNemar tests
 uv run python -m apt_next_step.sweep > results-sweep.md       # no GPU needed
+uv run python -m apt_next_step.stage6g > results-stage6g.md   # near-twins, clustered bootstrap
 ```
 
 ## Data problems handled
