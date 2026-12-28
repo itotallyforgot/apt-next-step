@@ -40,3 +40,12 @@ def test_hits_compare_technique_ids_only():
         {"output": "T1021:Remote services", "prediction": "T1046:Scan"},
     ]
     assert stage7b.hits(rows) == [True, True, False]
+
+
+def test_scored_hits_refuse_predictions_for_other_pairs():
+    rows = [{"output": "T1649", "prediction": "T1649"}, {"output": "null", "prediction": "null"}]
+    assert stage7b.scored_hits(rows, ["T1649", None]) == [True, True]
+    import pytest
+
+    with pytest.raises(ValueError):
+        stage7b.scored_hits(rows, ["T1021", None])

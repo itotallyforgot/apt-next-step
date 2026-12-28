@@ -19,5 +19,5 @@
 | longest match | grouped split training side | 6.4% | 7.7% | |
 | follower | grouped split training side | 6.8% | 8.2% | |
 
-Last column: steps only Gemma got vs steps only the follower got (fit on the same training side), exact McNemar p.
+Last column: steps only Gemma got vs steps only the follower got (fit on the same training side), exact McNemar p. Step-level: the 502 steps come from 42 workers, so these p-values run narrow.
 

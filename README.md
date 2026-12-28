@@ -168,10 +168,12 @@ alone). Both setups mask the prompt, so loss is on the answer only.
   lifecycles, and 1,000 of a random 600 at 450/150, none exceeds 45%.
   `results-sweep.md`, CPU, seconds.
 - **6g:** chaining lifecycles one technique apart into families and holding
-  each family out moves the counters by under a point, and Gemma's grouped
-  run scores no better on lifecycles without a close neighbour in training.
-  Resampling whole families instead of steps widens the random-split interval
-  to 36 to 49%, and the follower's 2.4-point edge on the grouped split holds
+  each family out moves the counters by under a point (that split never tests
+  the largest family, 217 mostly one-technique lifecycles, so its test set
+  differs too). Gemma's grouped run scores 24.3% on lifecycles without a close
+  neighbour in training, the same as overall, and 20.0% on the 75 steps with
+  one. Resampling whole families instead of steps widens the random-split
+  interval to 36 to 48% for 6d (37 to 49% for 6f), and the follower's 2.4-point edge on the grouped split holds
   (p=0.025). `results-stage6g.md`, CPU, about 15 seconds.
 
 Gemma 3 is gated: accept its license on Hugging Face and run `hf auth login`
@@ -197,13 +199,13 @@ Unit 42 researcher Renzon Cruz's Mizan Chain dataset logs an ARTEX agent's intru
   one first-seen lifecycle per worker. `results-stage7a.md`.
 - **7b:** the 6d/6e/6f adapters on those 42 worker lifecycles (502 pairs). Every
   retrain scores 4.6 to 5.6%, below the follower counter fit on the same training
-  side (6.8 to 7.4%; McNemar p 0.003 to 0.08). The models over-predict the end
+  side (6.8 to 7.4%; step-level McNemar p 0.003 to 0.08, 42 workers). The models over-predict the end
   of a lifecycle (84 to 128 nulls against 42). `results-stage7b.md`.
 
 ```bash
 uv run python -m apt_next_step.mizan                       # 7a mapping
 uv run python -m apt_next_step.stage7b build               # LANCE-format pairs
-bash gpu/run-7b.sh                                         # about 4 minutes
+bash gpu/run-7b.sh                                         # about 12 minutes
 uv run python -m apt_next_step.stage7b score > results-stage7b.md
 ```
 

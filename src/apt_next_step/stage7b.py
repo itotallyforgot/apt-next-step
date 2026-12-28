@@ -58,6 +58,13 @@ def hits(rows):
     return [lance.reply_id(r["prediction"]) == lance.reply_id(r["output"]) for r in rows]
 
 
+def scored_hits(rows, gold):
+    """hits(), after checking the predictions answer exactly these gold pairs, in order."""
+    if [lance.reply_id(r["output"]) for r in rows] != gold:
+        raise ValueError("predictions are for other pairs: rerun stage7b build and gpu/run-7b.sh")
+    return hits(rows)
+
+
 def _read(path):
     with open(path, encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -106,7 +113,7 @@ def score():
         if not path.exists():
             print(f"| Gemma, {label} | | not run | | |")
             continue
-        g = hits(_read(path))
+        g = scored_hits(_read(path), gold)
         tr, _ = SPLITS[split_name](lifecycles, TEST_FRAC, 0)
         c = counters([lifecycles[i] for i in tr])
         a, b, p = mcnemar(g, c["follower"])
@@ -118,7 +125,8 @@ def score():
             print(f"| {name} | {split_name} split training side | {mean(h):.1%} | {_rate(h, known)} | |")
     print(
         "\nLast column: steps only Gemma got vs steps only the follower got (fit on the same "
-        "training side), exact McNemar p.\n"
+        "training side), exact McNemar p. Step-level: the 502 steps come from 42 workers, so "
+        "these p-values run narrow.\n"
     )
 
 
