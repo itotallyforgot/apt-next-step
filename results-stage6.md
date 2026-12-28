@@ -40,6 +40,8 @@ LANCE reports top-1 63.7 to 65.4% and top-3 75.3 to 77.1%. Mean over 20 splits (
 The scorer reads the description far more than the ID. Give each label the next
 technique's ID but keep its own description, and 147 of 148 still score as correct.
 
+Keep the ID and drop the description, and the mean cosine to the full label is 0.40.
+
 Top-1 for the best counting baseline, scored both ways (mean over 20 splits):
 
 | Split | Exact match | Cosine >= 0.90 |

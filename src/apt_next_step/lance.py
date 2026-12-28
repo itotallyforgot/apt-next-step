@@ -6,6 +6,7 @@ each lifecycle into prefix-to-next pairs, with null after the last technique.
 
 import csv
 import random
+import re
 from collections import Counter, defaultdict
 from statistics import mean
 
@@ -169,3 +170,22 @@ def swap_id(label, technique):
 def cosine_hit(vectors, predicted, label, threshold):
     """LANCE's scorer: correct if the two label strings embed close enough."""
     return float(_unit(vectors[predicted]) @ _unit(vectors[label])) >= threshold
+
+
+def chat_records(seqs, labels):
+    """LANCE's prediction pairs as chat text: the prefix one label per line, the successor or null."""
+    return [
+        {
+            "input": "\n".join(labels[t] for t in prefix),
+            "output": labels[nxt] if nxt else "null",
+        }
+        for prefix, nxt in _all_pairs(seqs)
+    ]
+
+
+def reply_id(reply):
+    """The technique ID a model reply names: the first Txxxx, None for null, "" for neither."""
+    found = re.search(r"T\d{4}", reply)
+    if found:
+        return found.group()
+    return None if reply.strip().lower().startswith("null") else ""

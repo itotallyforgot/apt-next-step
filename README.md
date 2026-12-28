@@ -143,6 +143,72 @@ instead of copying it here. The split file is not published, so stage 6 averages
   No two different labels are that close, but a label with the wrong technique
   ID and the right description passes in 147 of 148 cases.
 
+### Stage 6d to 6f: retraining the model (GPU)
+
+`gpu/` retrains a LANCE-style Gemma 3-4B prediction adapter on seed 0 of the
+random and grouped splits. It is a separate uv project because it needs CUDA
+torch. Defaults follow the paper (NF4 base, rank-32 LoRA on all projections,
+lr 2e-4, effective batch 4, 10 epochs, and the paper's example prompt with its
+one-line formatting rule). Flags reproduce the released scripts instead:
+`--rank 16 --epochs 25 --batch 1 --accum 1` for training, `--bf16` for
+inference, and `--bare-prompt` on both for their user turn (technique list
+alone). Both setups mask the prompt, so loss is on the answer only.
+
+- **6d:** 41.4% top-1 on the random split, 24.0% with twins kept together,
+  within half a point of the longest-match counter on both. Full numbers in
+  `results-stage6d.md`.
+- **6e:** bf16 inference (41.9%), a pair-level split (43.8%) and the released
+  script settings (42.3%) leave the gap to the paper's 63.7% open. On steps
+  whose whole lifecycle is in training the model gets about 85%; on the rest,
+  about 25%. `results-stage6e.md`.
+- **6f:** the released settings with the bare prompt: 43.1%, under a point
+  over the rule prompt (p=0.10). The prompt doesn't explain the gap either.
+- **Seed sweep:** 63.7% at the 6e rates needs about 64% of test steps to come
+  from lifecycles training has seen. Across 1,000 random splits of all 694
+  lifecycles, and 1,000 of a random 600 at 450/150, none exceeds 45%.
+  `results-sweep.md`, CPU, seconds.
+- **6g:** chaining lifecycles one technique apart into families and holding
+  each family out moves the counters by under a point (that split never tests
+  the largest family, 217 mostly one-technique lifecycles, so its test set
+  differs too). Gemma's grouped run scores 24.3% on lifecycles without a close
+  neighbour in training, the same as overall, and 20.0% on the 75 steps with
+  one. Resampling whole families instead of steps widens the random-split
+  interval to 36 to 48% for 6d (37 to 49% for 6f), and the follower's 2.4-point edge on the grouped split holds
+  (p=0.025). `results-stage6g.md`, CPU, about 15 seconds.
+
+Gemma 3 is gated: accept its license on Hugging Face and run `hf auth login`
+first. From the repository root, about 2 hours per paper-settings split and
+about 5 hours per released-settings split on an RTX 4080 SUPER (16 GB):
+
+```bash
+bash gpu/run-6d.sh 0       # build, train and predict both splits, write results-stage6d.md
+bash gpu/run-6e.sh         # bf16 inference, pair-level split, released settings
+bash gpu/run-6f.sh         # released settings with the bare prompt
+uv run python -m apt_next_step.stage6e > results-stage6e.md   # twin split, McNemar tests
+uv run python -m apt_next_step.sweep > results-sweep.md       # no GPU needed
+uv run python -m apt_next_step.stage6g > results-stage6g.md   # near-twins, clustered bootstrap
+```
+
+### Stage 7: ARTEX (Mizan Chain)
+
+Unit 42 researcher Renzon Cruz's Mizan Chain dataset logs an ARTEX agent's intrusion of a
+15-machine lab. It is gated on Hugging Face (CC BY-NC 4.0); download it to
+`data/mizan/` yourself. Nothing from it is committed.
+
+- **7a:** 38 regex rules map ARTEX's tool calls to parent technique IDs and write
+  one first-seen lifecycle per worker. `results-stage7a.md`.
+- **7b:** the 6d/6e/6f adapters on those 42 worker lifecycles (502 pairs). Every
+  retrain scores 4.6 to 5.6%, below the follower counter fit on the same training
+  side (6.8 to 7.4%; step-level McNemar p 0.003 to 0.08, 42 workers). The models over-predict the end
+  of a lifecycle (84 to 128 nulls against 42). `results-stage7b.md`.
+
+```bash
+uv run python -m apt_next_step.mizan                       # 7a mapping
+uv run python -m apt_next_step.stage7b build               # LANCE-format pairs
+bash gpu/run-7b.sh                                         # about 12 minutes
+uv run python -m apt_next_step.stage7b score > results-stage7b.md
+```
+
 ## Data problems handled
 
 - Newer files store the technique only in a `ttp` field. Reading just
