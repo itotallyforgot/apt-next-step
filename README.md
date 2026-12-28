@@ -187,6 +187,26 @@ uv run python -m apt_next_step.sweep > results-sweep.md       # no GPU needed
 uv run python -m apt_next_step.stage6g > results-stage6g.md   # near-twins, clustered bootstrap
 ```
 
+### Stage 7: ARTEX (Mizan Chain)
+
+Unit 42 researcher Renzon Cruz's Mizan Chain dataset logs an ARTEX agent's intrusion of a
+15-machine lab. It is gated on Hugging Face (CC BY-NC 4.0); download it to
+`data/mizan/` yourself. Nothing from it is committed.
+
+- **7a:** 38 regex rules map ARTEX's tool calls to parent technique IDs and write
+  one first-seen lifecycle per worker. `results-stage7a.md`.
+- **7b:** the 6d/6e/6f adapters on those 42 worker lifecycles (502 pairs). Every
+  retrain scores 4.6 to 5.6%, below the follower counter fit on the same training
+  side (6.8 to 7.4%; McNemar p 0.003 to 0.08). The models over-predict the end
+  of a lifecycle (84 to 128 nulls against 42). `results-stage7b.md`.
+
+```bash
+uv run python -m apt_next_step.mizan                       # 7a mapping
+uv run python -m apt_next_step.stage7b build               # LANCE-format pairs
+bash gpu/run-7b.sh                                         # about 4 minutes
+uv run python -m apt_next_step.stage7b score > results-stage7b.md
+```
+
 ## Data problems handled
 
 - Newer files store the technique only in a `ttp` field. Reading just

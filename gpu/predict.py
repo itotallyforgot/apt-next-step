@@ -25,13 +25,14 @@ def main():
     ap.add_argument("--bf16", action="store_true", help="unquantized base, as their script")
     ap.add_argument("--out", default="predictions.jsonl")
     ap.add_argument("--bare-prompt", action="store_true", help="their code: no rule line")
+    ap.add_argument("--adapter", type=Path, help="adapter dir (default: split_dir/adapter)")
     args = ap.parse_args()
 
     rows = common.read_jsonl(args.split_dir / "test.jsonl")
     rows = rows[: args.limit]
     tok, base = common.load(args.model, quantize=not args.bf16)
     tok.padding_side = "left"
-    model = PeftModel.from_pretrained(base, args.split_dir / "adapter").eval()
+    model = PeftModel.from_pretrained(base, args.adapter or args.split_dir / "adapter").eval()
 
     with open(args.split_dir / args.out, "w", encoding="utf-8") as f:
         for i in range(0, len(rows), args.batch):
