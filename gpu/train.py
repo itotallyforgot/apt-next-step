@@ -5,7 +5,10 @@ lr 2e-4, batch 1 with 4 accumulation steps, 10 epochs. Their released script
 differs (rank 16, no accumulation, 25 epochs, pad to 1000); we follow the paper.
 Batch 4 without accumulation overflows 16 GB (Gemma's 262k-token vocabulary).
 
-    uv run python train.py ../data/lance/6d/seed0/grouped [--max-steps 20]
+    uv run python train.py ../data/lance/6d/seed0/grouped [--max-steps 20] [--resume]
+
+A checkpoint is saved after every epoch (only the latest is kept), so a stopped
+run loses at most one epoch: rerun the same command with --resume.
 """
 
 import argparse
@@ -42,6 +45,7 @@ def main():
     )
     ap.add_argument("--model", default=common.MODEL)
     ap.add_argument("--bare-prompt", action="store_true", help="their code: no rule line")
+    ap.add_argument("--resume", action="store_true", help="continue from the last epoch checkpoint")
     args = ap.parse_args()
     accum = args.accum or 4 // args.batch
 
@@ -76,7 +80,10 @@ def main():
     model.print_trainable_parameters()
 
     out = args.split_dir / "adapter"
-    Trainer(
+    checkpoints = sorted((args.split_dir / "trainer").glob("checkpoint-*"))
+    if args.resume and checkpoints:
+        print(f"[6d] resuming from {checkpoints[-1].name}")
+    trainer = Trainer(
         model=model,
         args=TrainingArguments(
             output_dir=str(args.split_dir / "trainer"),
@@ -87,7 +94,8 @@ def main():
             learning_rate=2e-4,
             bf16=True,
             logging_steps=50,
-            save_strategy="no",
+            save_strategy="epoch",
+            save_total_limit=1,
             train_sampling_strategy="group_by_length",
             report_to=[],
             seed=0,
@@ -97,7 +105,8 @@ def main():
             tok, label_pad_token_id=-100, padding=True
         ),
         processing_class=tok,
-    ).train()
+    )
+    trainer.train(resume_from_checkpoint=bool(args.resume and checkpoints))
     model.save_pretrained(out)
     print(f"[6d] adapter saved to {out}")
 
