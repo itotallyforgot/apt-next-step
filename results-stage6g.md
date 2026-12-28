@@ -32,6 +32,7 @@ Mean over 20 splits (min to max), 25% of lifecycles held out.
 | 6d random, paper settings, 4-bit inference | 41.4% | 38.7% to 44.2% | 35.3% to 47.5% | 35.6% to 47.8% | +10.9% (4.8% to 17.8%, p<1e-4) | -0.3% (-2.5% to 1.8%, p=0.77) |
 | 6e-1 same adapter, bf16 inference | 41.9% | 39.2% to 44.7% | 35.8% to 47.9% | 36.0% to 48.2% | +11.4% (5.5% to 18.1%, p<1e-4) | +0.2% (-2.4% to 2.6%, p=0.94) |
 | 6e-3 released script settings, rule prompt | 42.3% | 39.5% to 45.2% | 36.4% to 48.4% | 36.6% to 48.5% | +11.9% (6.1% to 18.3%, p<1e-4) | +0.6% (-1.3% to 2.3%, p=0.56) |
+| 6f released script settings, bare prompt | 43.1% | 40.4% to 46.0% | 37.3% to 49.0% | 37.3% to 49.2% | +12.6% (7.0% to 18.9%, p<1e-4) | +1.4% (-0.6% to 3.1%, p=0.18) |
 | 6d twins kept together | 24.0% | 21.7% to 26.3% | 21.5% to 26.5% | 21.6% to 26.5% | -2.4% (-4.5% to -0.3%, p=0.025) | -0.1% (-2.4% to 2.2%, p=0.91) |
 
 Difference cells: mean per-step difference, clustered 95% interval, two-sided bootstrap p.
@@ -43,4 +44,5 @@ Twin steps and other steps on the random split, near-cluster 95% intervals:
 | 6d random, paper settings, 4-bit inference | 85.7% (81.5% to 88.9%) | 23.9% (20.7% to 27.2%) |
 | 6e-1 same adapter, bf16 inference | 86.0% (82.0% to 88.9%) | 24.5% (21.0% to 28.2%) |
 | 6e-3 released script settings, rule prompt | 85.1% (80.8% to 88.5%) | 25.4% (22.4% to 28.4%) |
+| 6f released script settings, bare prompt | 84.8% (80.6% to 88.2%) | 26.6% (23.2% to 29.9%) |
 

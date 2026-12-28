@@ -161,7 +161,8 @@ alone). Both setups mask the prompt, so loss is on the answer only.
   script settings (42.3%) leave the gap to the paper's 63.7% open. On steps
   whose whole lifecycle is in training the model gets about 85%; on the rest,
   about 25%. `results-stage6e.md`.
-- **6f:** the released settings with the bare prompt. Pending.
+- **6f:** the released settings with the bare prompt: 43.1%, under a point
+  over the rule prompt (p=0.10). The prompt doesn't explain the gap either.
 - **Seed sweep:** 63.7% at the 6e rates needs about 64% of test steps to come
   from lifecycles training has seen. Across 1,000 random splits of all 694
   lifecycles, and 1,000 of a random 600 at 450/150, none exceeds 45%.
